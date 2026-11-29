@@ -211,10 +211,10 @@
 
     RenderFragment SearchResults() => @<div>
         @{
-            var words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var components = VisibleComponents.Where(c => Matches(words, c.Name, c.NameFor(Loc.Lang), c.TooltipFor(Loc.Lang))).Take(40).ToList();
-            var templates = VisibleTemplates.Where(t => Matches(words, DocsText.Pick(t.Title, Loc.Lang), DocsText.Pick(t.Keywords, Loc.Lang), t.Id)).Take(40).ToList();
-            var articles = (index?.Articles ?? new()).Where(a => Matches(words, DocsText.Pick(a.Title, Loc.Lang))).ToList();
+            // best first (see FuzzyMatch); names and titles count, longer texts (tooltips, keywords) help find a page
+            var components = FuzzyMatch.Rank(VisibleComponents, Query, c => new[] { c.NameFor(Loc.Lang), c.Name, c.TooltipFor(Loc.Lang) }).Take(40).ToList();
+            var templates = FuzzyMatch.Rank(VisibleTemplates, Query, t => new[] { DocsText.Pick(t.Title, Loc.Lang), DocsText.Pick(t.Keywords, Loc.Lang), t.Id }).Take(40).ToList();
+            var articles = FuzzyMatch.Rank(index?.Articles ?? new(), Query, a => new[] { DocsText.Pick(a.Title, Loc.Lang) }).ToList();
         }
         @if (components.Count + templates.Count + articles.Count == 0)
         {
@@ -245,10 +245,6 @@
             }
         }
     </div>;
-
-    /// <summary>Every word occurs in at least one of the texts.</summary>
-    static bool Matches(string[] words, params string[] texts) =>
-        words.All(w => texts.Any(t => t.Contains(w, StringComparison.CurrentCultureIgnoreCase)));
 
     // ---- table of contents: the headings of the article (h2/h3 written by the generator) and the fixed parts ----
 

@@ -25,7 +25,7 @@
         <div class="set-panel" role="tabpanel">
             @if (Searching)
             {
-                var found = Rows().Where(Matches).ToList();
+                var found = FuzzyMatch.Rank(Rows(), query, RowTexts).ToList();
                 @if (found.Count == 0)
                 {
                     <div class="mhint">@Loc["set.noMatch"]</div>
@@ -97,11 +97,9 @@
         message = "";
     }
 
-    private bool Matches(Row row)
-    {
-        var text = Loc[row.Label] + " " + (row.Group.Length > 0 ? Loc[row.Group] : "") + " " + row.Hint + " " + row.Keywords + " " + Loc["set.tab." + row.Tab];
-        return text.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase);
-    }
+    /// <summary>The texts the search looks at (see FuzzyMatch): label, group, hint, keywords and tab of the row.</summary>
+    private string[] RowTexts(Row row) =>
+        new[] { Loc[row.Label], row.Group.Length > 0 ? Loc[row.Group] : "", row.Hint, row.Keywords, Loc["set.tab." + row.Tab] };
 
     // ---- changing settings ----
 

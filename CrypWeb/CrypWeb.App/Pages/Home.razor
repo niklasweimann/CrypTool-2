@@ -211,15 +211,16 @@
                 }
                 else
                 {
-                    @foreach (var grp in FilteredMeta.GroupBy(m => m.Category).OrderBy(g => CatLabel(g.Key)).Where(g => filter.Length > 0 || OpenCat == "*" || g.Key == OpenCat))
+                    @* while searching, the category with the best match comes first and the components keep their rank *@
+                    @foreach (var grp in FilteredMeta.GroupBy(m => m.Category).OrderBy(g => Searching ? 0 : 1).ThenBy(g => Searching ? "" : CatLabel(g.Key)).Where(g => Searching || OpenCat == "*" || g.Key == OpenCat))
                     {
-                        @if (filter.Length > 0 || OpenCat == "*")
+                        @if (Searching || OpenCat == "*")
                         {
                             <div class="cat"
                                  style="border-left:6px solid @Theme.CategoryColor(grp.Key)">@CatLabel(grp.Key)</div>
                         }
 
-                        @foreach (var m in grp.OrderBy(m => m.NameFor(Loc.Lang)))
+                        @foreach (var m in Searching ? grp.AsEnumerable() : grp.OrderBy(m => m.NameFor(Loc.Lang)))
                         {
                             <div
                                 class="pitem @(m.Supported ? "" : "unsup") @(m.Experimental ? "exp" : "")"
@@ -249,14 +250,14 @@
             {
                 <div class="catstack">
                     <div
-                        class="catbtn @(OpenTemplateCat == "*" && filter.Length == 0 ? "on" : "")"
+                        class="catbtn @(OpenTemplateCat == "*" && !Searching ? "on" : "")"
                         style="border-left-color:#888"
                         @onclick="PickAllTemplates"><Icon Name="g-all" Size="20"/><span>@Loc["cat.all"]</span><i>@VisibleTemplates.Count()</i></div>
                     @foreach (var c in TemplateCategories)
                     {
                         var key = c;
                         <div
-                            class="catbtn @(OpenTemplateCat == key && filter.Length == 0 ? "on" : "")"
+                            class="catbtn @(OpenTemplateCat == key && !Searching ? "on" : "")"
                             style="border-left-color:#5b7db1"
                             @onclick="On(key, () => PickTemplateCat(key))">
                             <Icon Name="@TemplateCategoryGlyph(key)" Size="20"/>
@@ -269,14 +270,14 @@
             {
                 <div class="catstack">
                     <div
-                        class="catbtn @(OpenCat == "*" && filter.Length == 0 ? "on" : "")"
+                        class="catbtn @(OpenCat == "*" && !Searching ? "on" : "")"
                         style="border-left-color:#888"
                         @onclick="PickAll"><Icon Name="g-all" Size="20"/><span>@Loc["cat.all"]</span><i>@VisibleMeta.Count()</i></div>
                     @foreach (var g in VisibleMeta.GroupBy(m => m.Category).OrderBy(g => CatLabel(g.Key)))
                     {
                         var key = g.Key;
                         <div
-                            class="catbtn @(OpenCat == key && filter.Length == 0 ? "on" : "")"
+                            class="catbtn @(OpenCat == key && !Searching ? "on" : "")"
                             style="border-left-color:@Theme.CategoryColor(key)"
                             @onclick="On(key, () => PickCat(key))">
                             <Icon Name="@ComponentCategoryGlyph(key)" Size="20"/>

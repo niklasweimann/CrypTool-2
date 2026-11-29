@@ -14,6 +14,7 @@
 //   palette <out.json>  write the palette entries found in the templates
 //   derive <base.cwm> <out.cwm> <edits.json>   copy a template and change component settings (tools/gen/derived_templates.py)
 //   kdemo               key search data for the templates
+//   fuzzy [query]       checks of the fuzzy search of the lists; with a query: the templates it finds, best first
 //   kat                 known-answer tests of the components added for the function list (ComponentTests.cs)
 //   functions [file]  coverage of the CrypTool function list (docs/reference/functions.json, made by tools/gen/functions.py)
 //   culture | bindtest | triggertest | present3d     checks of single features
@@ -101,6 +102,9 @@ switch (command)
         }
         break;
     }
+    case "fuzzy":   // checks of the fuzzy search; with a query: the best templates for it
+        Environment.ExitCode = FuzzyCommand.Run(templateFolder, args) ? 0 : 1;
+        break;
     case "kat":
         Environment.ExitCode = ComponentTests.Run() ? 0 : 1;
         break;

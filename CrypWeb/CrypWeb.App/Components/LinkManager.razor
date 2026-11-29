@@ -42,7 +42,7 @@
                 else
                 {
                     <div class="lm-tlist">
-                        @foreach (var t in Templates.Where(t => search.Length == 0 || t.Contains(search, StringComparison.OrdinalIgnoreCase)).Take(300))
+                        @foreach (var t in TemplateEntries.Take(300))
                         {
                             var tt = t;
                             <div class="lm-t @(tt == template ? "on" : "")" title="@tt" @onclick="stable.Of(tt, () => PickTemplate(tt))">
@@ -287,9 +287,15 @@
         }
     }
 
-    private IEnumerable<DocEntry> DocEntries =>
-        AllDocs().Where(e => search.Length == 0 || e.Title.Contains(search, StringComparison.OrdinalIgnoreCase) || e.Target.Contains(search, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(e => e.Group.StartsWith(Loc["docs.articles"]) ? 0 : 1).ThenBy(e => e.Group, StringComparer.CurrentCultureIgnoreCase).ThenBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase);
+    /// <summary>All pages without a search text (articles first, then by group); else those that match it, best first (see FuzzyMatch).</summary>
+    private IEnumerable<DocEntry> DocEntries => search.Trim().Length == 0
+        ? AllDocs().OrderBy(e => e.Group.StartsWith(Loc["docs.articles"]) ? 0 : 1).ThenBy(e => e.Group, StringComparer.CurrentCultureIgnoreCase).ThenBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase)
+        : FuzzyMatch.Rank(AllDocs(), search, e => new[] { e.Title, e.Target });
+
+    /// <summary>All templates without a search text; else those whose name (or folder and name) matches it, best first.</summary>
+    private IEnumerable<string> TemplateEntries => search.Trim().Length == 0
+        ? Templates
+        : FuzzyMatch.Rank(Templates, search, t => new[] { Path.GetFileNameWithoutExtension(t), t[..^4] });
 
     private DocEntry? CurrentDoc => docTarget == null ? null : AllDocs().FirstOrDefault(e => e.Target == docTarget);
 

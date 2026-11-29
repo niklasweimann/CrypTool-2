@@ -226,11 +226,10 @@ public partial class Home : IDisposable, IHandleEvent
 
     private string? openTemplateCat;
 
-    /// <summary>The templates of the list: those of the open category, or all that match the search text.</summary>
-    private IEnumerable<string> FilteredTemplates => VisibleTemplates.Where(t =>
-        filter.Length > 0
-            ? t.Contains(filter, StringComparison.OrdinalIgnoreCase)
-            : OpenTemplateCat == "*" || TemplateCategory(t) == OpenTemplateCat);
+    /// <summary>The templates of the list: those of the open category, or those that match the search text, best first (see FuzzyMatch).</summary>
+    private IEnumerable<string> FilteredTemplates => filter.Trim().Length > 0
+        ? FuzzyMatch.Rank(VisibleTemplates, filter, t => new[] { Path.GetFileNameWithoutExtension(t), t[..^4] })
+        : VisibleTemplates.Where(t => OpenTemplateCat == "*" || TemplateCategory(t) == OpenTemplateCat);
 
     /// <summary>
     /// The components of the palette: experimental ones only when they are switched on (View tab) and the browser
@@ -249,9 +248,12 @@ public partial class Home : IDisposable, IHandleEvent
         await settings.SaveAsync(Js);
     }
 
-    private IEnumerable<PluginMeta> FilteredMeta => VisibleMeta.Where(m =>
-        m.NameFor(Loc.Lang).Contains(filter, StringComparison.OrdinalIgnoreCase)
-        || m.Category.Contains(filter, StringComparison.OrdinalIgnoreCase));
+    /// <summary>True while the panel shows search results instead of a category.</summary>
+    private bool Searching => filter.Trim().Length > 0;
+
+    /// <summary>The components that match the search text (name or category), best first; all without one.</summary>
+    private IEnumerable<PluginMeta> FilteredMeta =>
+        FuzzyMatch.Rank(VisibleMeta, filter, m => new[] { m.NameFor(Loc.Lang), CatLabel(m.Category) });
 
     public void Dispose()
     {

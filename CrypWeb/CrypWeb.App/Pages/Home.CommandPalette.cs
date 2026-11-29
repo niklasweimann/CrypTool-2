@@ -103,10 +103,9 @@ public partial class Home
         yield return new(command, Loc["cmd.errorReport"], "", null, async () => await Js.InvokeVoidAsync("ctCrash.open"));
     }
 
-    /// <summary>The entries that match the query: every word of it must occur; names that start with it come first.</summary>
+    /// <summary>The entries that match the query, best first (see FuzzyMatch); without a query, the commands.</summary>
     private List<PaletteItem> PaletteItems()
     {
-        var words = paletteQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var components = active.Kind == DocKind.Workspace
             ? VisibleMeta.Where(m => m.Supported).OrderBy(m => m.NameFor(Loc.Lang)).Select(m =>
                 new PaletteItem(Loc["cmd.component"], m.NameFor(Loc.Lang), CatLabel(m.Category), m.Icon, Cmd(() => AddFromPalette(m.ToPalette()))))
@@ -115,18 +114,8 @@ public partial class Home
             new PaletteItem(Loc["cmd.template"], Path.GetFileNameWithoutExtension(t), Path.GetDirectoryName(t)?.Replace("/", " › ") ?? "",
                 templateIcons.Contains(t) ? TemplateIcon(t) : null, () => OpenTemplate(t)));
         var all = PaletteCommands().Concat(components).Concat(templateItems);
-        if (words.Length == 0) return PaletteCommands().Take(PaletteMaxItems).ToList();
-
-        bool Matches(PaletteItem item)
-        {
-            var text = item.Label + " " + item.Detail + " " + item.Kind;
-            return words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
-        }
-
-        return all.Where(Matches)
-            .OrderBy(item => item.Label.StartsWith(paletteQuery.Trim(), StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .Take(PaletteMaxItems)
-            .ToList();
+        if (paletteQuery.Trim().Length == 0) return PaletteCommands().Take(PaletteMaxItems).ToList();
+        return FuzzyMatch.Rank(all, paletteQuery, item => new[] { item.Label, item.Detail + " " + item.Kind }).Take(PaletteMaxItems).ToList();
     }
 
     private void AddFromPalette(PaletteEntry entry)

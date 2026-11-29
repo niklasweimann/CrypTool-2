@@ -1,4 +1,5 @@
 @using CrypWeb.App.Pages
+@using CrypTool.Web.Core
 @inject Localizer Loc
 
 @* The start center: new/open, links, the template tree and the recently opened workspaces. *@
@@ -93,8 +94,8 @@
     Folder BuildTree()
     {
         var root = new Folder();
-        var matching = Templates
-            .Where(t => Filter.Length == 0 || t.Contains(Filter, StringComparison.OrdinalIgnoreCase))
+        // the tree stays in alphabetical order; the search only decides which templates it shows (see FuzzyMatch)
+        var matching = FuzzyMatch.Rank(Templates, Filter, t => new[] { Path.GetFileNameWithoutExtension(t), t[..^4] })
             .OrderBy(t => t, StringComparer.OrdinalIgnoreCase);
         foreach (var template in matching)
         {
