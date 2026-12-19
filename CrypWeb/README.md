@@ -12,6 +12,8 @@ New to the code? Start with [ARCHITECTURE.md](docs/ARCHITECTURE.md): project map
 
 IDE: open `CrypWeb/CrypWeb.sln` (Rider / Visual Studio). It contains only the CrypWeb projects, so it does not depend on the repository's own `CrypTool 2.sln` (which needs .NET Framework). After `python3 tools/gen/plugins.py` changes the list of isolated plugin projects, re-add them: `dotnet sln CrypWeb.sln add CrypWeb.Plugins.Isolated/*/*.csproj --solution-folder Plugins.Isolated`.
 
+Generated files (component list, icons, presentations, dark theme) are not in git: after a checkout run `./tools/build/generate.sh` once.
+
 Run (the script also copies the template icons, `<name>.png` next to each `.cwm`, and writes `templates/icons.json`): `./tools/build/copy-templates.sh && python3 tools/gen/docs.py && python3 tools/gen/offline.py && dotnet run --project CrypWeb.App --urls http://localhost:5199`
 
 Canvas features: move (multi/Shift-select, marquee, snap, arrow-key nudge), resize, pan (middle/right/Space), zoom at cursor, fit/100%,
@@ -45,8 +47,7 @@ back-pressure); plugin code runs on background threads as in CT2 (see "Threads" 
 `plugins.exclude` lists the few plugin folders that are not built (standalone tutorials and desktop-shell parts).
 TextInput/TextOutput/NumberInput/BooleanInput/BooleanOutput have browser-native replacements (`NativeComponent`).
 
-Regenerate metadata/icons/compile list: `python3 tools/gen/plugins.py`; after changing `presentations.include`:
-`python3 tools/gen/presentations.py`.
+Regenerate metadata/icons/compile list and presentations: `./tools/build/generate.sh` (`tools/gen/plugins.py`, then `tools/gen/presentations.py` after changing `presentations.include`).
 
 Control connections (IControl, e.g. KeySearcher → AES, TranspositionAnalyser → Transposition, cost functions) are
 set up when a run starts, as in CT2 (`ExecutionEngine.ConnectControls`: the master gets the slave's control object);
